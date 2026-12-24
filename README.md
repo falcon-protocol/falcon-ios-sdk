@@ -15,7 +15,7 @@ Or in a `Package.swift`:
 
 ```swift
 dependencies: [
-    .package(url: "https://github.com/falcon-protocol/falcon-ios-sdk.git", from: "1.4.0"),
+    .package(url: "https://github.com/falcon-protocol/falcon-ios-sdk.git", from: "1.5.0"),
 ],
 ```
 
@@ -102,6 +102,19 @@ class OrderStatusViewController: UIViewController {
     }
 }
 ```
+
+**Removing or reusing the view**
+
+Call `release()` on the `FalconEmbeddedView` when you remove it, reuse it in a table or collection view cell, or are done with it:
+
+```swift
+override func prepareForReuse() {
+    super.prepareForReuse()
+    embeddedView.release()
+}
+```
+
+It stops the placement, tears down its web view and collapses the view's height to 0. `onShouldHideLoadingIndicator` fires first if the loading indicator is still up, so show and hide stay a pair; after that nothing fires for that placement, and `onUnload` and `.placementCompleted` do not fire, because removal by the host is not completion. `release()` is safe to call at any time, more than once, and from inside any callback. The view stays reusable: a later `Falcon.execute` starts a fresh placement. The view does not release itself when it leaves the window, since that also happens when you move it between parents. `FalconEmbeddedSwiftUIView` stops its placement for you when SwiftUI removes it, without firing any callback.
 
 ---
 
@@ -295,7 +308,6 @@ struct OrderStatusView: View {
             FalconEmbeddedSwiftUIView(
                 attributes: attributes,
                 style: nil,
-                config: FalconConfig(),
                 onLoad: { print("loaded") },
                 onUnload: { print("unloaded") },
                 onError: { error in print("error: \(error)") },
@@ -308,7 +320,7 @@ struct OrderStatusView: View {
 }
 ```
 
-Note: the `config:` parameter is accepted for API parity but is currently inert — the active configuration always comes from `Falcon.initSdk(apiKey:config:)`.
+The configuration (base URL, placement mapping, diagnostics) always comes from `Falcon.initSdk(apiKey:config:)`. The `config:` argument of `FalconEmbeddedSwiftUIView` is deprecated: it was never used, so a config passed there changed nothing and the placement loaded from whatever `initSdk` set (production by default). Remove it and pass your `FalconConfig` to `initSdk`.
 
 ---
 
@@ -395,6 +407,7 @@ The manifest also declares **`NSPrivacyCollectedDataTypeOtherDiagnosticData`** (
 - **Known limitation, VoiceOver and Switch Control:** they activate web content inside WebKit with no touch and no signal to the app, so their users cannot open an ad from the placement in this release. The SDK does not bypass the gate for them, because a bypass would let any page open links with no user action.
 - **Isolated storage:** each webview uses a non-persistent website data store, so ad content never sees your app's cookies or web storage.
 - **User attributes stay out of the URL:** the email, order and other attributes passed to `execute` are never put in the placement's URL, which can end up in logs and history. The page asks for them over the bridge and the SDK answers there. Values are sent as strings (nil, `NSNull` and empty values are left out) and are not size-capped, so pass identifiers and short strings.
+- **A page whose process dies:** iOS can end a web view's content process under memory pressure, or it can crash. The SDK then fails the placement (`onError`, `.placementFailure`) and removes its web view; the overlay dismisses. You can call `Falcon.execute` again.
 - **Web Inspector:** the shipped `FalconSDK.xcframework` never enables Safari Web Inspector on its webviews.
 
 ---

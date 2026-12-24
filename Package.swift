@@ -15,8 +15,8 @@ let package = Package(
     targets: [
         .binaryTarget(
             name: "FalconSDK",
-            url: "https://github.com/falcon-protocol/falcon-ios-sdk/releases/download/1.4.0/FalconSDK.xcframework.zip",
-            checksum: "84ce0492e8979b581fbc6aa299be97ca5ecd81e34ea29561a201785f825e6bed"
+            url: "https://github.com/falcon-protocol/falcon-ios-sdk/releases/download/1.5.0/FalconSDK.xcframework.zip",
+            checksum: "7a4a5212c6fca07408c678d22cfe68f7ed26ca2772b6662f9d987dcf4849ad85"
         )
     ]
 )
